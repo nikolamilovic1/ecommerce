@@ -8,6 +8,9 @@ import "react-loading-skeleton/dist/skeleton.css";
 import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
 
+// py_nlp_search API (https://github.com/nikolamilovic1/py_nlp_search)
+const API_BASE = process.env.REACT_APP_API_URL || "http://localhost:8000";
+
 // --- helper: highlight keywords in text ---
 const highlight = (text, words = []) => {
   if (!words || !words.length || !text) return text;
@@ -26,13 +29,11 @@ const Products = () => {
   const [data, setData] = useState([]);
   const [filter, setFilter] = useState([]);
   const [loading, setLoading] = useState(false);
-  let componentMounted = true;
 
   // NLP search state
   const [nlpQuery, setNlpQuery] = useState("");
   const [activeFilters, setActiveFilters] = useState(null); // {categories, price_max, ...}
   const [searching, setSearching] = useState(false);
-  const API_BASE = "http://localhost:8000"; // consider env var later
 
   const dispatch = useDispatch();
 
@@ -41,20 +42,21 @@ const Products = () => {
   };
 
   useEffect(() => {
+    let cancelled = false; // don't update state after the component unmounts
     const getProducts = async () => {
       setLoading(true);
       const response = await fetch("https://fakestoreapi.com/products/");
-      if (componentMounted) {
-        const all = await response.clone().json();
+      const all = await response.json();
+      if (!cancelled) {
         setData(all);
         setFilter(all);
         setLoading(false);
       }
-      return () => {
-        componentMounted = false;
-      };
     };
     getProducts();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const Loading = () => {
@@ -108,15 +110,17 @@ const Products = () => {
       setActiveFilters(json.filters);
       setFilter(json.results);
 
-      if (json.relaxed_note) {
-        toast(`Tip: ${json.relaxed_note}`);
-      }
       if (json.count === 0) {
         toast("No matches. Try loosening price/rating.");
       }
     } catch (e) {
       console.error(e);
-      toast.error(String(e.message || e));
+      // fetch() throws a TypeError when the API isn't running at all
+      const message =
+        e instanceof TypeError
+          ? `Search API not reachable at ${API_BASE}. Start py_nlp_search first.`
+          : String(e.message || e);
+      toast.error(message);
     } finally {
       setSearching(false);
       setLoading(false);

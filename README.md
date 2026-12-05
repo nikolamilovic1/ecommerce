@@ -4,6 +4,16 @@ A React storefront whose search box understands plain-language queries such as "
 
 ![The storefront with the natural-language search bar above the catalog](docs/screenshot.png)
 
+How a search request flows:
+
+```mermaid
+flowchart LR
+    U["Search box"] -->|query| P["py_nlp_search<br/>FastAPI"]
+    P <-->|prompt / JSON filters| O["Mistral via Ollama"]
+    P <-->|products| FS["FakeStore API"]
+    P -->|filters + matches| G["Product grid<br/>filter chips,<br/>highlighted keywords"]
+```
+
 ## What this repository adds
 
 The storefront (catalog, product pages, a Redux cart, checkout form) is based on Sahib Singh's open-source [React E-Commerce](https://github.com/ssahibsingh/React_E-Commerce) project. The part built here is the natural-language search:
